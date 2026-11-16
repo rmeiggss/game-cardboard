@@ -76,6 +76,25 @@ class CardboardMazeGame {
     document.getElementById('victoryModal').classList.add('hidden');
   }
 
+  // Reinicia y vuelve al Nivel 1
+  resetToLevel1() {
+    this.levelNum = 1;
+    localStorage.setItem('cardboard_maze_level', '1');
+    this.level = this.generator.generate(1);
+    this.resetBall();
+    this.updateHUD();
+    const modal = document.getElementById('settingsModal');
+    if (modal) modal.classList.add('hidden');
+    if (window.soundEffects) window.soundEffects.playClick();
+  }
+
+  updateSettingsUI() {
+    const cur = (window.sensorManager.sensitivity || 1.0).toFixed(1);
+    document.querySelectorAll('[data-sens]').forEach(b => {
+      b.classList.toggle('active', parseFloat(b.dataset.sens).toFixed(1) === cur);
+    });
+  }
+
   updateHUD() {
     const badge = document.getElementById('levelBadge');
     if (badge) badge.textContent = `Nivel ${this.levelNum}`;
@@ -275,6 +294,20 @@ class CardboardMazeGame {
     document.getElementById('btnClear').addEventListener('click', () => {
       this.level.walls = []; this.level.holes = []; this.resetBall();
     });
+
+    const setBtn = document.getElementById('btnSettings');
+    const setModal = document.getElementById('settingsModal');
+    const closeSet = document.getElementById('btnCloseSettings');
+    const reset1 = document.getElementById('btnResetLvl1');
+    if (setBtn && setModal) {
+      setBtn.addEventListener('click', () => { this.updateSettingsUI(); setModal.classList.remove('hidden'); });
+      closeSet.addEventListener('click', () => setModal.classList.add('hidden'));
+      reset1.addEventListener('click', () => { if (confirm("¿Volver al Nivel 1?")) this.resetToLevel1(); });
+      document.querySelectorAll('[data-sens]').forEach(b => b.addEventListener('click', () => {
+        window.sensorManager.setSensitivity(b.dataset.sens);
+        this.updateSettingsUI();
+      }));
+    }
   }
 }
 

@@ -1,17 +1,18 @@
 /**
- * renderer.js - Renderizador Canvas 2.5D para "Cardboard Tilt Maze"
- * Principio KISS: Textura de cartón en caché, sombras dinámicas y confeti.
+ * renderer.js - Renderizador Canvas 2.5D de Alto Rendimiento (v0.1 Mobile Optimized)
+ * Optimizado para GPUs móviles (Mali/Adreno): sin ctx.filter, sin shadowBlur en bucle.
+ * Principio KISS (< 300 líneas).
  */
 class MazeRenderer {
   constructor(canvas) {
     this.canvas = canvas;
-    this.ctx = canvas.getContext('2d');
+    this.ctx = canvas.getContext('2d', { alpha: false }); // Optimización GPU sin canal alfa de fondo
     this.cardboardPattern = null;
     this.confetti = [];
     this.initTexture();
   }
 
-  // Genera textura de cartón Kraft procedural en memoria
+  // Genera textura de cartón Kraft en caché
   initTexture() {
     const pCanvas = document.createElement('canvas');
     pCanvas.width = 120;
@@ -21,7 +22,6 @@ class MazeRenderer {
     pctx.fillStyle = '#C89D7C';
     pctx.fillRect(0, 0, 120, 120);
 
-    // Ondulaciones corrugadas
     for (let y = 0; y < 120; y += 8) {
       pctx.fillStyle = 'rgba(181, 136, 99, 0.4)';
       pctx.fillRect(0, y, 120, 3);
@@ -29,8 +29,7 @@ class MazeRenderer {
       pctx.fillRect(0, y + 3, 120, 2);
     }
 
-    // Fibras y motas
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 180; i++) {
       pctx.fillStyle = `rgba(90, 55, 25, ${Math.random() * 0.15 + 0.05})`;
       pctx.fillRect(Math.random() * 120, Math.random() * 120, Math.random() * 2 + 0.5, Math.random() * 2 + 0.5);
     }
@@ -38,53 +37,48 @@ class MazeRenderer {
     this.cardboardPattern = this.ctx.createPattern(pCanvas, 'repeat');
   }
 
-  // Render principal por cuadro
+  // Render principal a 60 FPS estable
   render(bounds, level, ball, tiltX, tiltY, mode, wallPreview, getCellCenter, getGridInter) {
     const ctx = this.ctx;
-    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const sx = -tiltX * 10;
+    const sy = -tiltY * 10;
 
-    const shadowX = -tiltX * 14;
-    const shadowY = -tiltY * 14;
-
-    this.drawFlaps(bounds, tiltX, tiltY);
+    this.drawFlaps(bounds, sx, sy);
     this.drawFloor(bounds);
 
-    if (mode === 'build') {
-      this.drawGrid(bounds);
-    }
+    if (mode === 'build') this.drawGrid(bounds);
 
-    this.drawHoles(level.holes, bounds.cellSize, shadowX, shadowY, getCellCenter);
+    this.drawHoles(level.holes, bounds.cellSize, sx, sy, getCellCenter);
     this.drawStartAndGoal(level.start, level.goal, bounds.cellSize, getCellCenter);
-    this.drawWalls(level.walls, shadowX, shadowY, getGridInter);
+    this.drawWallsBatch(level.walls, sx, sy, getGridInter);
 
-    if (mode === 'build' && wallPreview) {
-      this.drawPreview(wallPreview, getGridInter);
-    }
+    if (mode === 'build' && wallPreview) this.drawPreview(wallPreview, getGridInter);
 
-    this.drawMarble(ball, tiltX, tiltY, shadowX, shadowY);
+    this.drawMarble(ball, tiltX, tiltY, sx, sy);
     this.drawConfetti();
   }
 
-  // Dibuja las solapas exteriores de la caja
-  drawFlaps(bounds, tiltX, tiltY) {
+  // Solapas de la caja (sin shadowBlur costoso)
+  drawFlaps(bounds, sx, sy) {
     const ctx = this.ctx;
     ctx.fillStyle = '#4A3326';
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
 
-    ctx.save();
-    ctx.fillStyle = '#A77B5A';
-    const flap = 22, ox = bounds.left - flap, oy = bounds.top - flap;
+    const flap = 22;
+    const ox = bounds.left - flap, oy = bounds.top - flap;
     const ow = bounds.width + flap * 2, oh = bounds.height + flap * 2;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetX = -tiltX * 8;
-    ctx.shadowOffsetY = -tiltY * 8;
-    ctx.fillRect(ox, oy, ow, oh);
-    ctx.restore();
 
-    ctx.save();
+    // Sombra proyectada plana de alto rendimiento
+    ctx.fillStyle = 'rgba(20, 10, 5, 0.45)';
+    ctx.fillRect(ox + sx * 0.6, oy + sy * 0.6, ow, oh);
+
+    // Borde de cartón exterior
+    ctx.fillStyle = '#A77B5A';
+    ctx.fillRect(ox, oy, ow, oh);
+
+    // Pliegues en esquinas
     ctx.strokeStyle = '#8C6239';
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(ox, oy); ctx.lineTo(bounds.left, bounds.top);
     ctx.moveTo(ox + ow, oy); ctx.lineTo(bounds.left + bounds.width, bounds.top);
@@ -92,25 +86,23 @@ class MazeRenderer {
     ctx.moveTo(ox + ow, oy + oh); ctx.lineTo(bounds.left + bounds.width, bounds.top + bounds.height);
     ctx.stroke();
 
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
-    ctx.fillRect(bounds.left, bounds.top, bounds.width, 10);
-    ctx.fillRect(bounds.left, bounds.top, 10, bounds.height);
-    ctx.restore();
+    // Sombra interior de paredes
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+    ctx.fillRect(bounds.left, bounds.top, bounds.width, 8);
+    ctx.fillRect(bounds.left, bounds.top, 8, bounds.height);
   }
 
-  // Fondo de cartón Kraft interior
+  // Suelo Kraft
   drawFloor(bounds) {
     this.ctx.fillStyle = this.cardboardPattern || '#C89D7C';
     this.ctx.fillRect(bounds.left, bounds.top, bounds.width, bounds.height);
   }
 
-  // Grilla punteada en modo edición
+  // Grilla de construcción
   drawGrid(bounds) {
     const ctx = this.ctx;
-    ctx.save();
     ctx.strokeStyle = 'rgba(140, 98, 57, 0.35)';
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
     ctx.beginPath();
     for (let c = 0; c <= 9; c++) {
       const x = bounds.left + c * bounds.cellSize;
@@ -121,154 +113,142 @@ class MazeRenderer {
       ctx.moveTo(bounds.left, y); ctx.lineTo(bounds.left + bounds.width, y);
     }
     ctx.stroke();
-    ctx.restore();
   }
 
-  // Dibuja agujeros con profundidad realista
+  // Dibuja hoyos trampa (optimizado, sin fugas de memoria)
   drawHoles(holes, cellSize, sx, sy, getCellCenter) {
     const ctx = this.ctx;
     const r = cellSize * 0.34;
+
     holes.forEach(h => {
       const hc = getCellCenter(h.col, h.row);
-      ctx.save();
+      // Fondo negro profundo
       ctx.beginPath();
       ctx.arc(hc.x, hc.y, r, 0, Math.PI * 2);
-      ctx.fillStyle = '#1E140F';
+      ctx.fillStyle = '#0F0906';
       ctx.fill();
 
-      const grad = ctx.createRadialGradient(hc.x + sx * 0.5, hc.y + sy * 0.5, r * 0.2, hc.x, hc.y, r);
-      grad.addColorStop(0, '#0D0805');
-      grad.addColorStop(0.7, '#24160E');
-      grad.addColorStop(1, 'rgba(190, 140, 100, 0.6)');
-      ctx.fillStyle = grad;
+      // Sombra interior en dirección de la inclinación
+      ctx.beginPath();
+      ctx.arc(hc.x + sx * 0.3, hc.y + sy * 0.3, r * 0.85, 0, Math.PI * 2);
+      ctx.fillStyle = '#1D120B';
       ctx.fill();
 
+      // Borde de cartón cortado
       ctx.strokeStyle = '#8C5E35';
       ctx.lineWidth = 2;
       ctx.stroke();
-      ctx.restore();
     });
   }
 
-  // Dibuja inicio (⭐) y meta (🏆)
+  // Inicio y Meta
   drawStartAndGoal(start, goal, cellSize, getCellCenter) {
     const ctx = this.ctx;
     const r = cellSize * 0.34;
 
     // Meta Dorada
     const gc = getCellCenter(goal.col, goal.row);
-    ctx.save();
-    ctx.shadowColor = 'rgba(255, 215, 0, 0.5)';
-    ctx.shadowBlur = 12;
     ctx.beginPath();
     ctx.arc(gc.x, gc.y, r, 0, Math.PI * 2);
-    const gold = ctx.createRadialGradient(gc.x, gc.y, 2, gc.x, gc.y, r);
-    gold.addColorStop(0, '#FFF275');
-    gold.addColorStop(0.6, '#FFC048');
-    gold.addColorStop(1, '#C88A1A');
-    ctx.fillStyle = gold;
+    ctx.fillStyle = '#FFC048';
     ctx.fill();
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 2.5;
     ctx.stroke();
+
     ctx.fillStyle = '#5A3D00';
     ctx.font = `bold ${Math.floor(cellSize * 0.42)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('🏆', gc.x, gc.y + 1);
-    ctx.restore();
 
-    // Inicio Estrella
+    // Inicio
     const sc = getCellCenter(start.col, start.row);
-    ctx.save();
     ctx.beginPath();
     ctx.arc(sc.x, sc.y, r * 0.85, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(46, 213, 115, 0.25)';
     ctx.fill();
     ctx.strokeStyle = '#2ED573';
-    ctx.lineWidth = 2.5;
-    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 2;
     ctx.stroke();
+
     ctx.font = `bold ${Math.floor(cellSize * 0.36)}px sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('⭐', sc.x, sc.y);
-    ctx.restore();
   }
 
-  // Dibuja paredes de cartón con relieve y sombras dinámicas
-  drawWalls(walls, sx, sy, getGridInter) {
+  // BATCHING DE PAREDES (Máxima optimización móvil: 1 solo stroke para todas las paredes)
+  drawWallsBatch(walls, sx, sy, getGridInter) {
+    if (walls.length === 0) return;
     const ctx = this.ctx;
+
+    // 1. Pase de Sombras Proyectadas (todas juntas en 1 draw call, sin Gaussian Blur)
+    ctx.beginPath();
     walls.forEach(w => {
-      const p1 = getGridInter(w.c1, w.r1);
-      const p2 = getGridInter(w.c2, w.r2);
-
-      // Sombra dinámica
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-      ctx.shadowBlur = 6;
-      ctx.shadowOffsetX = sx;
-      ctx.shadowOffsetY = sy;
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#B58863';
-      ctx.stroke();
-      ctx.restore();
-
-      // Relieve superior Kraft
-      ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
-      ctx.lineWidth = 12;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#D4AA85';
-      ctx.stroke();
-      ctx.lineWidth = 1.5;
-      ctx.strokeStyle = '#8C6239';
-      ctx.stroke();
-      ctx.restore();
+      const p1 = getGridInter(w.c1, w.r1), p2 = getGridInter(w.c2, w.r2);
+      ctx.moveTo(p1.x + sx, p1.y + sy);
+      ctx.lineTo(p2.x + sx, p2.y + sy);
     });
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(50, 30, 15, 0.32)';
+    ctx.stroke();
+
+    // 2. Pase de Base de Cartón Kraft
+    ctx.beginPath();
+    walls.forEach(w => {
+      const p1 = getGridInter(w.c1, w.r1), p2 = getGridInter(w.c2, w.r2);
+      ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+    });
+    ctx.lineWidth = 12;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#B58863';
+    ctx.stroke();
+
+    // 3. Pase Superior Iluminado
+    ctx.lineWidth = 10;
+    ctx.strokeStyle = '#D4AA85';
+    ctx.stroke();
+
+    // 4. Detalle de línea de corte
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = '#8C6239';
+    ctx.stroke();
   }
 
   // Previsualización de pared en construcción
   drawPreview(preview, getGridInter) {
     const p1 = getGridInter(preview.c, preview.r);
     const p2 = preview.hover;
-    this.ctx.save();
     this.ctx.beginPath();
     this.ctx.moveTo(p1.x, p1.y); this.ctx.lineTo(p2.x, p2.y);
     this.ctx.lineWidth = 10;
     this.ctx.lineCap = 'round';
     this.ctx.strokeStyle = 'rgba(46, 213, 115, 0.6)';
-    this.ctx.setLineDash([6, 6]);
     this.ctx.stroke();
-    this.ctx.restore();
   }
 
-  // Dibuja la canica con reflejos reactivos
+  // Dibuja la canica (SIN ctx.filter = 'blur' para máxima fluidez móvil)
   drawMarble(ball, tiltX, tiltY, sx, sy) {
     const r = ball.radius * ball.scale;
     if (r <= 0.5) return;
     const ctx = this.ctx;
     const cfg = MARBLE_TYPES[ball.currentMarbleType] || MARBLE_TYPES.acero;
 
-    ctx.save();
+    // Sombra nítida translúcida (0% coste de GPU en Android)
     if (!ball.isFalling) {
-      ctx.save();
       ctx.beginPath();
-      ctx.arc(ball.x + sx, ball.y + sy, r * 0.95, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-      ctx.filter = 'blur(3px)';
+      ctx.arc(ball.x + sx * 0.8, ball.y + sy * 0.8, r * 0.95, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(30, 15, 5, 0.30)';
       ctx.fill();
-      ctx.restore();
     }
 
+    // Cuerpo con gradiente
     ctx.beginPath();
     ctx.arc(ball.x, ball.y, r, 0, Math.PI * 2);
-    const lx = ball.x - tiltX * (r * 0.38);
-    const ly = ball.y - tiltY * (r * 0.38);
+    const lx = ball.x - tiltX * (r * 0.35);
+    const ly = ball.y - tiltY * (r * 0.35);
     const grad = ctx.createRadialGradient(lx, ly, r * 0.1, ball.x, ball.y, r);
     grad.addColorStop(0, cfg.color1);
     grad.addColorStop(0.5, cfg.color2);
@@ -281,23 +261,22 @@ class MazeRenderer {
     ctx.arc(lx - r * 0.15, ly - r * 0.15, r * 0.28, 0, Math.PI * 2);
     ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
     ctx.fill();
-    ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+    ctx.strokeStyle = 'rgba(0, 0, 0, 0.2)';
     ctx.lineWidth = 1;
     ctx.stroke();
-    ctx.restore();
   }
 
-  // Inicia confeti
+  // Confeti de victoria
   spawnConfetti(bounds) {
     this.confetti = [];
     const colors = ['#FF4757', '#2ED573', '#1E90FF', '#FFA502', '#FF6B81'];
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 50; i++) {
       this.confetti.push({
         x: bounds.left + bounds.width / 2 + (Math.random() * 80 - 40),
         y: bounds.top + bounds.height / 2 + (Math.random() * 80 - 40),
-        vx: Math.random() * 12 - 6,
-        vy: Math.random() * -14 - 4,
-        size: Math.random() * 9 + 5,
+        vx: Math.random() * 10 - 5,
+        vy: Math.random() * -12 - 3,
+        size: Math.random() * 8 + 5,
         color: colors[Math.floor(Math.random() * colors.length)],
         rot: Math.random() * 360,
         vRot: Math.random() * 8 - 4,
@@ -310,7 +289,7 @@ class MazeRenderer {
     for (let i = this.confetti.length - 1; i >= 0; i--) {
       const p = this.confetti[i];
       p.x += p.vx; p.y += p.vy; p.vy += 0.35;
-      p.rot += p.vRot; p.alpha -= 0.008;
+      p.rot += p.vRot; p.alpha -= 0.009;
 
       if (p.alpha <= 0) { this.confetti.splice(i, 1); continue; }
       this.ctx.save();

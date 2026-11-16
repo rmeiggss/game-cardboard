@@ -182,7 +182,7 @@ class MarblePhysics {
       }
     }
 
-    if (collided && impactIntensity > 0.08 && window.soundEffects) {
+    if (collided && impactIntensity > 0.15 && window.soundEffects) {
       window.soundEffects.playImpact(impactIntensity);
     }
 

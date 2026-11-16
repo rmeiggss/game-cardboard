@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#A77B5A">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=0.1.2">
 </head>
 <body>
   <div id="appRoot">
@@ -31,6 +31,9 @@
         </button>
         <button id="btnMute" class="craft-btn btn-secondary btn-icon-only" title="Silenciar">
           <span>🔊</span>
+        </button>
+        <button id="btnSettings" class="craft-btn btn-secondary btn-icon-only" title="Ajustes y Sensibilidad">
+          <span>⚙️</span>
         </button>
       </div>
     </header>
@@ -101,14 +104,37 @@
         </div>
       </div>
     </div>
+
+    <!-- Modal Ajustes (Sensibilidad y Volver al Nivel 1) -->
+    <div id="settingsModal" class="modal-overlay hidden">
+      <div class="modal-craft-card">
+        <h2 class="modal-title">⚙️ Ajustes</h2>
+        <div class="settings-box">
+          <p class="settings-label">Inclinación / Sensibilidad:</p>
+          <div class="sens-group">
+            <button class="craft-btn btn-secondary sens-btn" data-sens="0.6">Suave</button>
+            <button class="craft-btn btn-secondary sens-btn active" data-sens="1.0">Normal</button>
+            <button class="craft-btn btn-secondary sens-btn" data-sens="1.5">Rápida</button>
+          </div>
+        </div>
+        <div class="settings-box" style="margin-top: 14px;">
+          <button id="btnResetLvl1" class="craft-btn btn-accent" style="width: 100%; padding: 10px;">
+            <span>🔄</span><span>Reiniciar al Nivel 1</span>
+          </button>
+        </div>
+        <button id="btnCloseSettings" class="craft-btn btn-secondary" style="width: 100%; margin-top: 14px; padding: 8px;">
+          <span>Cerrar</span>
+        </button>
+      </div>
+    </div>
   </div>
 
   <!-- Scripts modulares (KISS, cada archivo < 300 líneas) -->
-  <script src="audio.js"></script>
-  <script src="sensors.js"></script>
-  <script src="generator.js"></script>
-  <script src="physics.js"></script>
-  <script src="renderer.js"></script>
-  <script src="game.js"></script>
+  <script src="audio.js?v=0.1.2"></script>
+  <script src="sensors.js?v=0.1.2"></script>
+  <script src="generator.js?v=0.1.2"></script>
+  <script src="physics.js?v=0.1.2"></script>
+  <script src="renderer.js?v=0.1.2"></script>
+  <script src="game.js?v=0.1.2"></script>
 </body>
 </html>
