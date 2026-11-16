@@ -11,23 +11,22 @@
 </head>
 <body>
   <div id="appRoot">
-    <!-- Header Principal -->
+    <!-- Header Principal (Opción 1: Icon-First Infantil) -->
     <header class="craft-header">
       <div class="brand-badge">
-        <span style="font-size: 1.2rem;">📦</span>
-        <span class="brand-title">Laberinto</span>
+        <span style="font-size: 1.1rem;">📦</span>
         <span id="levelBadge" class="level-badge">Nivel 1</span>
       </div>
 
       <div class="header-actions">
-        <button id="btnPlay" class="craft-btn btn-primary hidden">
-          <span>▶️</span><span>¡Jugar!</span>
+        <button id="btnPlay" class="craft-btn btn-primary btn-icon-only hidden" title="¡A Jugar!">
+          <span>▶️</span>
         </button>
-        <button id="btnEdit" class="craft-btn btn-accent">
-          <span>✏️</span><span>Arma tu Caja</span>
+        <button id="btnEdit" class="craft-btn btn-accent btn-icon-only" title="Modo Crear">
+          <span>✏️</span>
         </button>
-        <button id="btnCalibrate" class="craft-btn btn-secondary" title="Calibrar giroscopio">
-          <span>📐</span><span>Calibrar</span>
+        <button id="btnCalibrate" class="craft-btn btn-secondary btn-icon-only" title="Calibrar caja">
+          <span>📐</span>
         </button>
         <button id="btnMute" class="craft-btn btn-secondary btn-icon-only" title="Silenciar">
           <span>🔊</span>
@@ -82,6 +81,7 @@
     <!-- Área de Juego -->
     <main class="game-viewport">
       <canvas id="gameCanvas"></canvas>
+      <div id="touchHint" class="touch-hint">👆 Toca para Equilibrar y Jugar</div>
       <div class="pc-hint">🎮 En PC: arrastra con el ratón o usa las teclas WASD / Flechas para inclinar la caja</div>
     </main>
 

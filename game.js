@@ -18,6 +18,7 @@ class CardboardMazeGame {
     this.buildTool = 'wall';
     this.wallDragStart = null;
     this.hoverPos = null;
+    this.hasCalibrated = false;
 
     this.resize();
     window.addEventListener('resize', () => this.resize());
@@ -29,15 +30,15 @@ class CardboardMazeGame {
     requestAnimationFrame((t) => this.loop(t));
   }
 
-  // Ajusta dimensiones de la caja
+  // Ajusta dimensiones con reserva de solapas para móviles
   resize() {
     const parent = this.canvas.parentElement;
     this.canvas.width = parent.clientWidth;
     this.canvas.height = parent.clientHeight;
 
-    const margin = Math.min(this.canvas.width, this.canvas.height) * 0.05;
-    const availW = this.canvas.width - margin * 2;
-    const availH = this.canvas.height - margin * 2;
+    const flapMargin = 28;
+    const availW = Math.max(100, this.canvas.width - flapMargin * 2 - 8);
+    const availH = Math.max(100, this.canvas.height - flapMargin * 2 - 8);
     const cell = Math.floor(Math.min(availW / 9, availH / 14));
 
     this.bounds.cellSize = cell;
@@ -45,28 +46,29 @@ class CardboardMazeGame {
     this.bounds.height = cell * 14;
     this.bounds.left = Math.floor((this.canvas.width - this.bounds.width) / 2);
     this.bounds.top = Math.floor((this.canvas.height - this.bounds.height) / 2);
-    this.physics.radius = Math.max(9, Math.floor(cell * 0.28));
+    this.physics.radius = Math.max(8, Math.floor(cell * 0.28));
   }
 
   getCellCenter(c, r) {
-    return {
-      x: this.bounds.left + c * this.bounds.cellSize + this.bounds.cellSize / 2,
-      y: this.bounds.top + r * this.bounds.cellSize + this.bounds.cellSize / 2
-    };
+    const cs = this.bounds.cellSize;
+    return { x: this.bounds.left + c * cs + cs / 2, y: this.bounds.top + r * cs + cs / 2 };
   }
 
   getGridInter(c, r) {
-    return {
-      x: this.bounds.left + c * this.bounds.cellSize,
-      y: this.bounds.top + r * this.bounds.cellSize
-    };
+    return { x: this.bounds.left + c * this.bounds.cellSize, y: this.bounds.top + r * this.bounds.cellSize };
   }
 
   resetBall() {
     this.physics.reset(this.getCellCenter(this.level.start.col, this.level.start.row));
+    this.hasCalibrated = false;
+    this.toggleTouchHint(true);
   }
 
-  // Avanza al siguiente nivel procedural más difícil
+  toggleTouchHint(show) {
+    const h = document.getElementById('touchHint');
+    if (h) h.classList.toggle('hidden', !show);
+  }
+
   nextLevel() {
     this.levelNum++;
     localStorage.setItem('cardboard_maze_level', this.levelNum);
@@ -76,7 +78,6 @@ class CardboardMazeGame {
     document.getElementById('victoryModal').classList.add('hidden');
   }
 
-  // Reinicia y vuelve al Nivel 1
   resetToLevel1() {
     this.levelNum = 1;
     localStorage.setItem('cardboard_maze_level', '1');
@@ -100,11 +101,9 @@ class CardboardMazeGame {
     if (badge) badge.textContent = `Nivel ${this.levelNum}`;
   }
 
-  // Bucle a 60 FPS
   loop(time) {
     const dt = Math.min(32, time - this.lastTime);
     this.lastTime = time;
-
     const tilt = window.sensorManager.update();
 
     if (this.mode === 'play') {
@@ -140,7 +139,6 @@ class CardboardMazeGame {
     document.getElementById('victoryModal').classList.remove('hidden');
   }
 
-  // Manejo de eventos
   initEvents() {
     const getPos = (e) => {
       const rect = this.canvas.getBoundingClientRect();
@@ -153,19 +151,19 @@ class CardboardMazeGame {
       if (window.soundEffects) window.soundEffects.initContext();
       const p = getPos(e);
       if (this.mode === 'play') {
+        if (!this.hasCalibrated) {
+          window.sensorManager.requestPermission();
+          this.hasCalibrated = true;
+          this.toggleTouchHint(false);
+        }
         window.sensorManager.handleMouseDown(p.cx, p.cy);
-      } else {
-        this.handleBuildDown(p.x, p.y);
-      }
+      } else { this.handleBuildDown(p.x, p.y); }
     };
 
     const onMove = (e) => {
       const p = getPos(e);
-      if (this.mode === 'play') {
-        window.sensorManager.handleMouseMove(p.cx, p.cy);
-      } else {
-        this.hoverPos = { x: p.x, y: p.y };
-      }
+      if (this.mode === 'play') window.sensorManager.handleMouseMove(p.cx, p.cy);
+      else this.hoverPos = { x: p.x, y: p.y };
     };
 
     const onUp = () => {
@@ -183,7 +181,6 @@ class CardboardMazeGame {
     this.canvas.addEventListener('touchstart', (e) => { e.preventDefault(); onDown(e); }, { passive: false });
     window.addEventListener('touchmove', (e) => { if (e.touches.length > 0) onMove(e); }, { passive: false });
     window.addEventListener('touchend', onUp);
-
     this.setupUIBindings();
   }
 
@@ -200,11 +197,8 @@ class CardboardMazeGame {
       this.wallDragStart = { c, r };
     } else if (this.buildTool === 'hole') {
       const idx = this.level.holes.findIndex(h => h.col === col && h.row === row);
-      if (idx !== -1) {
-        this.level.holes.splice(idx, 1);
-      } else {
-        this.level.holes.push({ col, row });
-      }
+      if (idx !== -1) this.level.holes.splice(idx, 1);
+      else this.level.holes.push({ col, row });
       if (window.soundEffects) window.soundEffects.playClick();
     } else if (this.buildTool === 'start') {
       this.level.start = { col, row };
@@ -221,9 +215,7 @@ class CardboardMazeGame {
     if (this.buildTool !== 'wall' || !this.wallDragStart) return;
     const c2 = Math.max(0, Math.min(9, Math.round((px - this.bounds.left) / this.bounds.cellSize)));
     const r2 = Math.max(0, Math.min(14, Math.round((py - this.bounds.top) / this.bounds.cellSize)));
-
-    const c1 = this.wallDragStart.c;
-    const r1 = this.wallDragStart.r;
+    const c1 = this.wallDragStart.c, r1 = this.wallDragStart.r;
 
     if (c1 !== c2 || r1 !== r2) {
       if (Math.abs(c2 - c1) >= Math.abs(r2 - r1)) {
@@ -260,14 +252,16 @@ class CardboardMazeGame {
 
   setupUIBindings() {
     const play = document.getElementById('btnPlay'), edit = document.getElementById('btnEdit'), bar = document.getElementById('buildToolbar');
-    play.addEventListener('click', () => {
-      this.mode = 'play'; this.resetBall();
-      play.classList.add('hidden'); edit.classList.remove('hidden'); bar.classList.add('hidden');
-    });
-    edit.addEventListener('click', () => {
-      this.mode = 'build';
-      edit.classList.add('hidden'); play.classList.remove('hidden'); bar.classList.remove('hidden');
-    });
+    if (play && edit) {
+      play.addEventListener('click', () => {
+        this.mode = 'play'; this.resetBall();
+        play.classList.add('hidden'); edit.classList.remove('hidden'); if (bar) bar.classList.add('hidden');
+      });
+      edit.addEventListener('click', () => {
+        this.mode = 'build';
+        edit.classList.add('hidden'); play.classList.remove('hidden'); if (bar) bar.classList.remove('hidden');
+      });
+    }
 
     document.querySelectorAll('[data-tool]').forEach(b => b.addEventListener('click', () => {
       document.querySelectorAll('[data-tool]').forEach(x => x.classList.remove('active'));
@@ -279,38 +273,25 @@ class CardboardMazeGame {
       b.classList.add('active'); this.physics.setMarbleType(b.dataset.marble);
     }));
 
-    document.getElementById('btnNextLevel').addEventListener('click', () => this.nextLevel());
-    document.getElementById('btnPlayAgain').addEventListener('click', () => {
-      document.getElementById('victoryModal').classList.add('hidden'); this.resetBall();
-    });
-    document.getElementById('btnBackToEdit').addEventListener('click', () => {
-      document.getElementById('victoryModal').classList.add('hidden'); edit.click();
-    });
-    document.getElementById('btnCalibrate').addEventListener('click', () => window.sensorManager.requestPermission());
-    document.getElementById('btnMute').addEventListener('click', (e) => {
-      const m = window.soundEffects.toggleMute();
-      e.currentTarget.innerHTML = m ? '<span>🔇</span>' : '<span>🔊</span>';
-    });
-    document.getElementById('btnClear').addEventListener('click', () => {
-      this.level.walls = []; this.level.holes = []; this.resetBall();
-    });
+    const bind = (id, fn) => { const el = document.getElementById(id); if (el) el.addEventListener('click', fn); };
+    bind('btnNextLevel', () => this.nextLevel());
+    bind('btnPlayAgain', () => { document.getElementById('victoryModal').classList.add('hidden'); this.resetBall(); });
+    bind('btnBackToEdit', () => { document.getElementById('victoryModal').classList.add('hidden'); if (edit) edit.click(); });
+    bind('btnCalibrate', () => window.sensorManager.requestPermission());
+    bind('btnMute', (e) => { e.currentTarget.innerHTML = window.soundEffects.toggleMute() ? '<span>🔇</span>' : '<span>🔊</span>'; });
+    bind('btnClear', () => { this.level.walls = []; this.level.holes = []; this.resetBall(); });
 
     const setBtn = document.getElementById('btnSettings');
     const setModal = document.getElementById('settingsModal');
-    const closeSet = document.getElementById('btnCloseSettings');
-    const reset1 = document.getElementById('btnResetLvl1');
     if (setBtn && setModal) {
       setBtn.addEventListener('click', () => { this.updateSettingsUI(); setModal.classList.remove('hidden'); });
-      closeSet.addEventListener('click', () => setModal.classList.add('hidden'));
-      reset1.addEventListener('click', () => { if (confirm("¿Volver al Nivel 1?")) this.resetToLevel1(); });
+      bind('btnCloseSettings', () => setModal.classList.add('hidden'));
+      bind('btnResetLvl1', () => { if (confirm("¿Volver al Nivel 1?")) this.resetToLevel1(); });
       document.querySelectorAll('[data-sens]').forEach(b => b.addEventListener('click', () => {
-        window.sensorManager.setSensitivity(b.dataset.sens);
-        this.updateSettingsUI();
+        window.sensorManager.setSensitivity(b.dataset.sens); this.updateSettingsUI();
       }));
     }
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  window.cardboardGame = new CardboardMazeGame();
-});
+window.addEventListener('DOMContentLoaded', () => { window.cardboardGame = new CardboardMazeGame(); });
