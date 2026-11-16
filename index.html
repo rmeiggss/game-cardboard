@@ -7,11 +7,11 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="theme-color" content="#A77B5A">
-  <link rel="stylesheet" href="styles.css?v=0.1.2">
+  <link rel="stylesheet" href="styles.css?v=0.1.3">
 </head>
 <body>
   <div id="appRoot">
-    <!-- Header Principal (Opción 1: Icon-First Infantil) -->
+    <!-- Header Principal (Opción 2: Menú Unificado Infantil) -->
     <header class="craft-header">
       <div class="brand-badge">
         <span style="font-size: 1.1rem;">📦</span>
@@ -19,20 +19,14 @@
       </div>
 
       <div class="header-actions">
-        <button id="btnPlay" class="craft-btn btn-primary btn-icon-only hidden" title="¡A Jugar!">
-          <span>▶️</span>
+        <button id="btnPlay" class="craft-btn btn-primary hidden" title="¡A Jugar!">
+          <span>▶️</span><span>Jugar</span>
         </button>
-        <button id="btnEdit" class="craft-btn btn-accent btn-icon-only" title="Modo Crear">
-          <span>✏️</span>
+        <button id="btnEdit" class="craft-btn btn-accent" title="Modo Crear">
+          <span>✏️</span><span>Crear</span>
         </button>
-        <button id="btnCalibrate" class="craft-btn btn-secondary btn-icon-only" title="Calibrar caja">
-          <span>📐</span>
-        </button>
-        <button id="btnMute" class="craft-btn btn-secondary btn-icon-only" title="Silenciar">
-          <span>🔊</span>
-        </button>
-        <button id="btnSettings" class="craft-btn btn-secondary btn-icon-only" title="Ajustes y Sensibilidad">
-          <span>⚙️</span>
+        <button id="btnSettings" class="craft-btn btn-secondary" title="Menú de Opciones">
+          <span>⚙️</span><span>Menú</span>
         </button>
       </div>
     </header>
@@ -105,36 +99,47 @@
       </div>
     </div>
 
-    <!-- Modal Ajustes (Sensibilidad y Volver al Nivel 1) -->
+    <!-- Modal Ajustes / Menú Infantil Unificado (Opción 2) -->
     <div id="settingsModal" class="modal-overlay hidden">
       <div class="modal-craft-card">
-        <h2 class="modal-title">⚙️ Ajustes</h2>
-        <div class="settings-box">
-          <p class="settings-label">Inclinación / Sensibilidad:</p>
-          <div class="sens-group">
-            <button class="craft-btn btn-secondary sens-btn" data-sens="0.6">Suave</button>
-            <button class="craft-btn btn-secondary sens-btn active" data-sens="1.0">Normal</button>
-            <button class="craft-btn btn-secondary sens-btn" data-sens="1.5">Rápida</button>
+        <h2 class="modal-title">⚙️ Menú de la Caja</h2>
+        <p class="modal-desc">Opciones fáciles para jugar</p>
+        <div class="modal-buttons">
+          <button id="btnCalibrate" class="craft-btn btn-secondary" style="padding: 10px; font-size: 0.95rem;">
+            <span>📐</span><span id="calibLabel">Calibrar Caja (Centrar)</span>
+          </button>
+
+          <div class="settings-box">
+            <p class="settings-label">Velocidad del Laberinto:</p>
+            <div class="sens-group">
+              <button class="craft-btn btn-secondary sens-btn" data-sens="0.6">🐢 Suave</button>
+              <button class="craft-btn btn-secondary sens-btn active" data-sens="1.0">🐕 Normal</button>
+              <button class="craft-btn btn-secondary sens-btn" data-sens="1.5">🐇 Rápida</button>
+            </div>
           </div>
-        </div>
-        <div class="settings-box" style="margin-top: 14px;">
-          <button id="btnResetLvl1" class="craft-btn btn-accent" style="width: 100%; padding: 10px;">
-            <span>🔄</span><span>Reiniciar al Nivel 1</span>
+
+          <button id="btnMute" class="craft-btn btn-secondary" style="padding: 10px; font-size: 0.95rem;">
+            <span id="muteIcon">🔊</span><span id="muteLabel">Sonido Activado</span>
+          </button>
+
+          <button id="btnResetLvl1" class="craft-btn btn-accent" style="padding: 10px; font-size: 0.95rem;">
+            <span>🔄</span><span>Volver al Nivel 1</span>
+          </button>
+
+          <button id="btnCloseSettings" class="craft-btn btn-primary" style="padding: 11px; font-size: 1rem; margin-top: 4px;">
+            <span>👍</span><span>¡Listo! A Jugar</span>
           </button>
         </div>
-        <button id="btnCloseSettings" class="craft-btn btn-secondary" style="width: 100%; margin-top: 14px; padding: 8px;">
-          <span>Cerrar</span>
-        </button>
       </div>
     </div>
   </div>
 
   <!-- Scripts modulares (KISS, cada archivo < 300 líneas) -->
-  <script src="audio.js?v=0.1.2"></script>
-  <script src="sensors.js?v=0.1.2"></script>
-  <script src="generator.js?v=0.1.2"></script>
-  <script src="physics.js?v=0.1.2"></script>
-  <script src="renderer.js?v=0.1.2"></script>
-  <script src="game.js?v=0.1.2"></script>
+  <script src="audio.js?v=0.1.3"></script>
+  <script src="sensors.js?v=0.1.3"></script>
+  <script src="generator.js?v=0.1.3"></script>
+  <script src="physics.js?v=0.1.3"></script>
+  <script src="renderer.js?v=0.1.3"></script>
+  <script src="game.js?v=0.1.3"></script>
 </body>
 </html>

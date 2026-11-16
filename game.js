@@ -9,23 +9,14 @@ class CardboardMazeGame {
     this.renderer = new MazeRenderer(this.canvas);
     this.physics = window.marblePhysics;
     this.generator = window.mazeGenerator;
-
-    this.mode = 'play'; // 'play' o 'build'
+    this.mode = 'play';
     this.levelNum = parseInt(localStorage.getItem('cardboard_maze_level') || '1', 10);
     this.level = this.generator.generate(this.levelNum);
-
     this.bounds = { left: 0, top: 0, width: 0, height: 0, cellSize: 0 };
-    this.buildTool = 'wall';
-    this.wallDragStart = null;
-    this.hoverPos = null;
-    this.hasCalibrated = false;
-
+    this.buildTool = 'wall'; this.wallDragStart = null; this.hoverPos = null; this.hasCalibrated = false;
     this.resize();
     window.addEventListener('resize', () => this.resize());
-    this.initEvents();
-    this.resetBall();
-    this.updateHUD();
-
+    this.initEvents(); this.resetBall(); this.updateHUD();
     this.lastTime = performance.now();
     requestAnimationFrame((t) => this.loop(t));
   }
@@ -277,8 +268,17 @@ class CardboardMazeGame {
     bind('btnNextLevel', () => this.nextLevel());
     bind('btnPlayAgain', () => { document.getElementById('victoryModal').classList.add('hidden'); this.resetBall(); });
     bind('btnBackToEdit', () => { document.getElementById('victoryModal').classList.add('hidden'); if (edit) edit.click(); });
-    bind('btnCalibrate', () => window.sensorManager.requestPermission());
-    bind('btnMute', (e) => { e.currentTarget.innerHTML = window.soundEffects.toggleMute() ? '<span>🔇</span>' : '<span>🔊</span>'; });
+    bind('btnCalibrate', () => {
+      window.sensorManager.requestPermission();
+      const cl = document.getElementById('calibLabel');
+      if (cl) { cl.textContent = '¡Caja Calibrada! ✨'; setTimeout(() => { cl.textContent = 'Calibrar Caja (Centrar)'; }, 1500); }
+    });
+    bind('btnMute', (e) => {
+      const m = window.soundEffects.toggleMute();
+      const mi = document.getElementById('muteIcon'), ml = document.getElementById('muteLabel');
+      if (mi && ml) { mi.textContent = m ? '🔇' : '🔊'; ml.textContent = m ? 'Sonido Silenciado' : 'Sonido Activado'; }
+      else { e.currentTarget.innerHTML = m ? '<span>🔇</span>' : '<span>🔊</span>'; }
+    });
     bind('btnClear', () => { this.level.walls = []; this.level.holes = []; this.resetBall(); });
 
     const setBtn = document.getElementById('btnSettings');
