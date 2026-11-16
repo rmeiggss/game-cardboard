@@ -150,6 +150,29 @@ html, body {
   .btn-icon-only { padding: 6px 8px; font-size: 0.95rem; }
 }
 
+.header-minimal { justify-content: center; }
+.floating-controls {
+  position: absolute; bottom: 12px; left: 0; width: 100%;
+  display: flex; justify-content: space-between; padding: 0 16px;
+  pointer-events: none; z-index: 20;
+}
+.fab-btn {
+  pointer-events: auto; width: 50px; height: 50px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 1.4rem;
+  border: 3px solid var(--kraft-dark); background: var(--paper-card);
+  box-shadow: 0 5px 0 var(--kraft-dark), 0 6px 12px rgba(0,0,0,0.35);
+  cursor: pointer; touch-action: manipulation; transition: transform 0.08s ease;
+}
+.fab-btn:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--kraft-dark); }
+.fab-btn.btn-primary {
+  background: var(--btn-green); border-color: var(--btn-green-dark);
+  box-shadow: 0 5px 0 var(--btn-green-dark), 0 6px 12px rgba(0,0,0,0.35);
+}
+.fab-btn.btn-accent {
+  background: var(--btn-orange); border-color: var(--btn-orange-dark);
+  box-shadow: 0 5px 0 var(--btn-orange-dark), 0 6px 12px rgba(0,0,0,0.35);
+}
+
 /* Modales */
 .modal-overlay {
   position: absolute; top: 0; left: 0; width: 100%; height: 100%;
