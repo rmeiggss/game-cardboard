@@ -276,4 +276,11 @@ html, body {
 .modal-desc { font-size: 0.9rem; color: #665243; margin-bottom: 18px; }
 .modal-buttons { display: flex; flex-direction: column; gap: 9px; }
 
+/* Ajustes y Sensibilidad */
+.settings-box { text-align: left; background: rgba(200, 157, 124, 0.18); padding: 10px; border-radius: 12px; border: 1px dashed var(--kraft-dark); }
+.settings-label { font-size: 0.8rem; font-weight: 800; color: var(--kraft-deep); margin-bottom: 6px; }
+.sens-group { display: flex; gap: 6px; justify-content: space-between; }
+.sens-btn { flex: 1; padding: 7px 4px; font-size: 0.8rem; }
+.sens-btn.active { background: #FFF275; border-color: #E67E22; box-shadow: 0 1px 0 #E67E22; transform: translateY(2px); }
+
 .hidden { display: none !important; }

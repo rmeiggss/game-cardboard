@@ -20,6 +20,9 @@ class SensorManager {
     // Límites de ángulo seguro para niños
     this.maxAngle = 35; // Grados máximos
 
+    // Factor de sensibilidad graduable (0.5x suave a 2.0x muy sensible, defecto 1.0)
+    this.sensitivity = parseFloat(localStorage.getItem('cardboard_maze_sensitivity') || '1.0');
+
     // Inclinación normalizada [-1, 1] que alimenta al motor físico
     this.tiltX = 0; // -1 (izquierda) a 1 (derecha)
     this.tiltY = 0; // -1 (arriba) a 1 (abajo)
@@ -115,6 +118,12 @@ class SensorManager {
     }
   }
 
+  // Ajusta la sensibilidad del giroscopio
+  setSensitivity(val) {
+    this.sensitivity = Math.max(0.4, Math.min(2.5, parseFloat(val) || 1.0));
+    localStorage.setItem('cardboard_maze_sensitivity', this.sensitivity.toString());
+  }
+
   // Calibra la posición actual como el "Punto Cero" (caja horizontal plana)
   calibrate() {
     this.zeroBeta = this.rawBeta;
@@ -160,9 +169,9 @@ class SensorManager {
       const clampedGamma = Math.max(-this.maxAngle, Math.min(this.maxAngle, this.smoothGamma));
       const clampedBeta = Math.max(-this.maxAngle, Math.min(this.maxAngle, this.smoothBeta));
 
-      // Normalizar entre -1 y 1
-      this.tiltX = clampedGamma / this.maxAngle;
-      this.tiltY = clampedBeta / this.maxAngle;
+      // Normalizar entre -1 y 1 aplicando sensibilidad
+      this.tiltX = Math.max(-1, Math.min(1, (clampedGamma / this.maxAngle) * this.sensitivity));
+      this.tiltY = Math.max(-1, Math.min(1, (clampedBeta / this.maxAngle) * this.sensitivity));
     } else {
       // Fallback para teclado en PC
       const keyTargetX = (this.keys.right ? 1 : 0) - (this.keys.left ? 1 : 0);
@@ -182,8 +191,8 @@ class SensorManager {
       const combinedX = this.keyTiltX + this.mouseTiltX;
       const combinedY = this.keyTiltY + this.mouseTiltY;
 
-      this.tiltX = Math.max(-1, Math.min(1, combinedX));
-      this.tiltY = Math.max(-1, Math.min(1, combinedY));
+      this.tiltX = Math.max(-1, Math.min(1, combinedX * this.sensitivity));
+      this.tiltY = Math.max(-1, Math.min(1, combinedY * this.sensitivity));
     }
 
     return {

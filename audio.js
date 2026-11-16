@@ -12,6 +12,8 @@ class SoundEffects {
     this.isRollingPlaying = false;
     this.lastImpactTime = 0;
     this.lastVictoryTime = 0;
+    this.lastVibeTime = 0;
+    this.lastSpeedRatio = 0;
   }
 
   // Inicializa el contexto en el primer gesto de usuario
@@ -109,14 +111,12 @@ class SoundEffects {
     noise.start(t);
     noise.stop(t + 0.07);
 
-    // Respuesta háptica en dispositivos móviles
-    if (clampedIntensity > 0.35 && 'vibrate' in navigator) {
+    // Respuesta háptica solo en impactos fuertes con debounce para no trabar el hilo de Android
+    if (clampedIntensity > 0.60 && 'vibrate' in navigator && (now - this.lastVibeTime > 250)) {
+      this.lastVibeTime = now;
       try {
-        const vibeTime = Math.min(25, Math.floor(10 + clampedIntensity * 20));
-        navigator.vibrate(vibeTime);
-      } catch (e) {
-        // Ignorar si el navegador bloquea vibración no iniciada por tap
-      }
+        navigator.vibrate(18);
+      } catch (e) {}
     }
   }
 
@@ -159,21 +159,21 @@ class SoundEffects {
     }
   }
 
-  // Modula el sonido de rodadura proporcional a la velocidad de la canica
+  // Modula el sonido de rodadura con filtro de cambio para no saturar Web Audio en móviles
   updateRolling(speed, maxSpeed = 15) {
     if (this.isMuted || !this.ctx || !this.rollingGain || !this.rollingFilter) return;
-
     if (this.ctx.state === 'suspended') return;
 
     const ratio = Math.max(0, Math.min(1.0, speed / maxSpeed));
-    const t = this.ctx.currentTime;
+    if (Math.abs(ratio - this.lastSpeedRatio) < 0.03 && ratio > 0.05) return;
+    this.lastSpeedRatio = ratio;
 
+    const t = this.ctx.currentTime;
     if (ratio < 0.05) {
       this.rollingGain.gain.setTargetAtTime(0, t, 0.05);
     } else {
-      // Volumen suave y frecuencia que sube con la velocidad
-      const targetVolume = 0.03 + ratio * 0.12;
-      const targetFreq = 220 + ratio * 380;
+      const targetVolume = 0.02 + ratio * 0.10;
+      const targetFreq = 220 + ratio * 360;
       this.rollingGain.gain.setTargetAtTime(targetVolume, t, 0.05);
       this.rollingFilter.frequency.setTargetAtTime(targetFreq, t, 0.05);
     }
